@@ -21,7 +21,7 @@
     }
     .api-box label { display: block; font-size: 13px; color: #adb5bd; margin-bottom: 6px; }
     .api-row { display: flex; gap: 8px; }
-    input[type="password"], input[type="text"], select {
+    input[type="password"], input[type="text"] {
       flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #3b4048;
       background: #121417; color: #fff; font-size: 14px;
     }
@@ -52,12 +52,18 @@
     }
     .btn-calc:disabled { background: #5c5f66; cursor: not-allowed; }
     .result-box {
-      background: #252930; padding: 16px; border-radius: 12px;
-      line-height: 1.7; display: none; overflow-x: auto;
+      background: #252930; padding: 18px; border-radius: 12px;
+      line-height: 1.8; display: none; overflow-x: auto; font-size: 15px;
     }
-    .result-box h3 { color: #f5b942; border-bottom: 1px solid #3b4048; padding-bottom: 6px; margin-top: 20px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { border: 1px solid #3b4048; padding: 10px; text-align: right; }
+    .result-box h3 {
+      color: #f5b942; border-bottom: 1px solid #3b4048;
+      padding-bottom: 6px; margin-top: 22px; margin-bottom: 10px; font-size: 17px;
+    }
+    .result-box ul { padding-right: 20px; margin: 8px 0; }
+    .result-box li { margin-bottom: 6px; }
+    .result-box hr { border: 0; border-top: 1px solid #3b4048; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    th, td { border: 1px solid #3b4048; padding: 10px 12px; text-align: right; }
     th { background: #1c1f24; color: #f5b942; }
     .loader { text-align: center; color: #f5b942; font-weight: bold; display: none; margin: 12px 0; }
   </style>
@@ -81,19 +87,19 @@
 
     <div class="upload-grid" id="uploadGrid">
       <div class="upload-card" onclick="document.getElementById('file1').click()">
-        <div id="label1">📸 الصورة الأولى (القديمة)</div>
+        <div id="label1">📸 الصورة الأولى (القبل / القديمة)</div>
         <input type="file" id="file1" accept="image/*" hidden onchange="previewImg(1)" />
         <img id="img1" />
       </div>
       <div class="upload-card" id="card2" onclick="document.getElementById('file2').click()">
-        <div>📸 الصورة الثانية (الجديدة)</div>
+        <div>📸 الصورة الثانية (البعد / الجديدة)</div>
         <input type="file" id="file2" accept="image/*" hidden onchange="previewImg(2)" />
         <img id="img2" />
       </div>
     </div>
 
     <button class="btn-calc" id="calcBtn" onclick="analyze()">احسب التفاصيل الآن</button>
-    <div class="loader" id="loader">⏳ جاري قراءة الموارد والتسريعات وحساب الأرقام بدقة...</div>
+    <div class="loader" id="loader">⏳ جاري قراءة الصناديق وحساب الأرقام بدقة...</div>
     <div class="result-box" id="result"></div>
   </div>
 
@@ -128,7 +134,7 @@
       } else {
         grid.classList.remove('single');
         card2.style.display = 'block';
-        label1.innerText = '📸 الصورة الأولى (القديمة)';
+        label1.innerText = '📸 الصورة الأولى (القبل / القديمة)';
       }
     }
 
@@ -147,6 +153,35 @@
       reader.readAsDataURL(file);
     }
 
+    async function callGeminiWithFallback(apiKey, parts) {
+      const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+      let lastError = '';
+      for (const model of models) {
+        try {
+          const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts }],
+                generationConfig: { temperature: 0.1 }
+              })
+            }
+          );
+          const data = await response.json();
+          if (data.error) {
+            lastError = data.error.message;
+            continue;
+          }
+          return data.candidates[0].content.parts[0].text;
+        } catch (e) {
+          lastError = e.message;
+        }
+      }
+      throw new Error(lastError || 'فشل الاتصال بالسيرفر، حاول مرة أخرى.');
+    }
+
     async function analyze() {
       const apiKey = document.getElementById('apiKey').value.trim();
       if (!apiKey) return alert('من فضلك أدخل مفتاح Gemini API المجاني أولاً.');
@@ -163,36 +198,49 @@
 
       const promptCompare = `
 أنت خبير دقيق في قراءة مخازن الموارد والتسريعات في الألعاب من لقطات الشاشة.
-قارن بين الصورة الأولى (القديمة) والصورة الثانية (الجديدة) بدقة متناهية:
+قارن بين الصورة الأولى (القديمة) والصورة الثانية (الجديدة) بدقة متناهية.
 
-1. **إذا كانت الصور تحتوي على موارد (قمح، خشب، حديد، فضة، ذهب، إلخ):**
-- لكل صندوق تغير عدده: اكتب اسم المورد، وقيمة الصندوق الواحد (الرقم الذهبي أعلى الصندوق) × عدد الصناديق التي زادت (الرقم الأبيض أسفل الصندوق في الصورة الثانية ناقص الأولى) = إجمالي الزيادة.
-- اجمع الزيادة لكل مورد بالتفصيل، ولا تذكر الصناديق التي لم يتغير عددها.
+**قواعد صارمة للتنسيق والحساب (التزم بها حرفياً):**
+1. **ممنوع تماماً استخدام رموز LaTeX مثل علامة الدولار $ أو \\times أو المعادلات المعقدة.** اكتب الأرقام بفواصل عادية مثل: 314,214,000.
+2. احسب الفرق (العدد في الصورة الثانية ناقص العدد في الصورة الأولى): إذا كان الناتج موجباً اكتب "زاد"، وإذا كان سالباً اكتب "نقص". لا تذكر الصناديق التي لم تتغير.
+3. التزم بهذا الشكل بالضبط في العرض:
 
-2. **إذا كانت الصور تحتوي على تسريعات (Speedups - مثل تسريع عام، بناء، تدريب، بحث، علاج، إلخ):**
-- لكل بطاقة تسريع تغير عددها: اكتب نوع التسريع، وقيمة البطاقة الواحدة (بالدقائق أو الساعات مثل 1m, 5m, 15m, 1h, 3h, 8h, 24h) × عدد البطاقات التي زادت = إجمالي الوقت بالدقائق والساعات.
-- اجمع الوقت لكل نوع تسريع وحوّله بدقة إلى: **(أيام + ساعات + دقائق)** وكذلك إجمالي الساعات.
-- احسب أيضاً المجموع الكلي لجميع التسريعات معاً (أيام + ساعات + دقائق).
+### 1. القمح (Wheat)
+* **صندوق 4,000:** زاد **1** صندوق (من 1,378 إلى 1,379) = **4,000**
+* **صندوق 50,000:** زاد **66** صندوق (من 8,859 إلى 8,925) = **3,300,000**
+* **إجمالي زيادة القمح:** **314,214,000** (حوالي **314.21 مليون**)
 
-3. **في النهاية:** اعرض جدول ملخص واضح يجمع كل الأصناف (المورد أو نوع التسريع | إجمالي الزيادة).
-راجع جميع العمليات الحسابية مرتين لضمان الدقة 100% وانسق الإجابة بالعربية بشكل منظم وواضح جداً.
+---
+
+(كرر نفس الشكل لباقي الموارد: الخشب، الحديد، الفضة، الذهب الظاهر في أعلى الشاشة، أو أي تسريعات Speedups).
+4. **إذا كانت الصور تحتوي على تسريعات (Speedups):** اعرض كل فئة زادت (مثل 1m, 5m, 15m, 1h, 3h, 8h, 24h) بنفس شكل النقاط النظيف، ثم اكتب الإجمالي لكل نوع تسريع بصيغة **(أيام + ساعات + دقائق)**، ثم المجموع الكلي لجميع التسريعات.
+5. **في نهاية الرد:** ضع خط فاصل (---) ثم جدول ملخص بسيط من عمودين فقط:
+| المورد / الصنف | إجمالي الزيادة |
+
+راجع جميع عمليات الطرح والضرب والجمع مرتين لضمان الدقة 100%.
       `;
 
       const promptSingle = `
 أنت خبير دقيق في قراءة مخازن الموارد والتسريعات في الألعاب من لقطات الشاشة.
-احسب إجمالي الكمية الموجودة في هذه الصورة بدقة متناهية:
+احسب إجمالي الكمية الموجودة في هذه الصورة بدقة متناهية.
 
-1. **إذا كانت الصورة تحتوي على موارد (قمح، خشب، حديد، فضة، ذهب، إلخ):**
-- لكل مورد ظاهر: اضرب قيمة كل صندوق (الرقم أعلى الصندوق) × عدد الصناديق (الرقم أسفل الصندوق).
-- اعرض تفصيل كل صندوق لكل مورد، ثم اجمع الإجمالي لكل مورد.
+**قواعد صارمة للتنسيق والحساب (التزم بها حرفياً):**
+1. **ممنوع تماماً استخدام رموز LaTeX مثل علامة الدولار $ أو \\times.** اكتب الأرقام بفواصل عادية مثل: 314,214,000.
+2. التزم بهذا الشكل النظيف في العرض:
 
-2. **إذا كانت الصورة تحتوي على تسريعات (Speedups - مثل تسريع عام، بناء، تدريب، بحث، علاج، إلخ):**
-- لكل بطاقة تسريع ظاهرة: اضرب قيمة البطاقة (مثل 1m, 5m, 15m, 1h, 3h, 8h, 24h) × عدد البطاقات.
-- اجمع الوقت لكل نوع تسريع وحوّله بدقة إلى: **(أيام + ساعات + دقائق)** وكذلك إجمالي الساعات.
-- احسب أيضاً المجموع الكلي لجميع التسريعات الموجودة في الصورة معاً (أيام + ساعات + دقائق).
+### 1. القمح (Wheat)
+* **صندوق 4,000:** العدد **1,379** صندوق = **5,516,000**
+* **صندوق 50,000:** العدد **8,925** صندوق = **446,250,000**
+* **إجمالي القمح:** **451,766,000** (حوالي **451.77 مليون**)
 
-3. **في النهاية:** اعرض جدول ملخص يوضح (الصنف / نوع التسريع | الإجمالي الكلي).
-راجع جميع العمليات الحسابية مرتين لضمان الدقة 100% وانسق الإجابة بالعربية بشكل منظم وواضح جداً.
+---
+
+(كرر نفس الشكل لباقي الموارد: الخشب، الحديد، الفضة، الذهب الظاهر في الأعلى، أو التسريعات).
+3. **إذا كانت الصورة تحتوي على تسريعات (Speedups):** اعرض كل فئة (1m, 5m, 15m, 1h, 3h, 8h, 24h) بنفس الشكل، ثم اجمع كل نوع تسريع وحوّله إلى **(أيام + ساعات + دقائق)**، ثم المجموع الكلي لجميع التسريعات.
+4. **في نهاية الرد:** ضع خط فاصل (---) ثم جدول ملخص من عمودين فقط:
+| المورد / الصنف | الإجمالي الكلي |
+
+راجع جميع عمليات الضرب والجمع مرتين لضمان الدقة 100%.
       `;
 
       const parts = [{ text: mode === 'compare' ? promptCompare : promptSingle }];
@@ -202,22 +250,9 @@
       }
 
       try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: { temperature: 0.1 }
-            })
-          }
-        );
-
-        const data = await response.json();
-        if (data.error) throw new Error(data.error.message);
-
-        const text = data.candidates[0].content.parts[0].text;
+        let text = await callGeminiWithFallback(apiKey, parts);
+        // تنظيف احتياطي لأي رموز LaTeX إن ظهرت
+        text = text.replace(/\$/g, '').replace(/\\times/g, '×');
         resultBox.innerHTML = marked.parse(text);
         resultBox.style.display = 'block';
       } catch (err) {
