@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حاسبة التسريعات والموارد الذكية - الإصدار المتقدم</title>
+  <title>حاسبة التسريعات</title>
   <style>
     :root {
-      --bg: #0b1114;
-      --card: #131d22;
-      --card-2: #19262d;
-      --accent: #38e5a7;
-      --accent-dark: #25b884;
-      --text: #eef5f8;
-      --muted: #8fa3ad;
-      --border: rgba(255, 255, 255, 0.09);
-      --danger: #ff5c77;
-      --gold: #f5c451;
+      --bg: #0d1017;
+      --card: #161b26;
+      --card-inner: #1f2636;
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --cyan: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.08);
+      --green: #22c55e;
+      --red: #ef4444;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body {
@@ -25,234 +26,287 @@
       padding: 16px;
       line-height: 1.6;
     }
-    .container { max-width: 980px; margin: 0 auto; }
-    header {
+    .container { max-width: 760px; margin: 0 auto; }
+
+    .header {
       text-align: center;
       padding: 16px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    header h1 { margin: 0 0 6px; font-size: 1.4rem; color: var(--accent); }
-    header p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--gold-light);
+    }
 
-    .box {
+    .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .col { flex: 1; min-width: 260px; }
-
-    label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.92rem; color: var(--accent); }
-    input[type="text"], input[type="password"], select {
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      color: var(--cyan);
+    }
+    input[type="password"] {
       width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-    .upload-zone {
-      border: 2px dashed rgba(56, 229, 167, 0.35);
+      padding: 12px 14px;
       border-radius: 12px;
-      padding: 14px;
-      text-align: center;
-      background: var(--card-2);
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="password"]:focus { border-color: var(--gold); }
+
+    /* أزرار التبديل بين صورة واحدة والمقارنة */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      padding: 11px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.92rem;
       cursor: pointer;
       transition: 0.2s;
     }
-    .upload-zone:hover { border-color: var(--accent); }
+    .mode-btn.active {
+      background: var(--card-inner);
+      color: var(--gold-light);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .upload-wrapper {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .upload-wrapper.compare-active {
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width: 600px) {
+      .upload-wrapper.compare-active { grid-template-columns: 1fr; }
+    }
+
+    .drop-area {
+      border: 1.5px dashed rgba(245, 158, 11, 0.45);
+      border-radius: 14px;
+      padding: 22px 14px;
+      text-align: center;
+      background: var(--card-inner);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .drop-area:hover {
+      border-color: var(--gold-light);
+      background: #252e42;
+    }
+    .drop-area span {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
     .thumbs {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 10px;
       justify-content: center;
+      margin-top: 10px;
     }
     .thumbs img {
-      width: 64px;
-      height: 110px;
+      width: 60px;
+      height: 105px;
       object-fit: cover;
       border-radius: 8px;
-      border: 1px solid var(--accent);
+      border: 1.5px solid var(--gold);
     }
 
-    button.primary {
+    .btn-calc {
       width: 100%;
-      padding: 14px;
+      padding: 15px;
       border: none;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #06130e;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #0d1017;
       font-weight: 800;
       font-size: 1.05rem;
       cursor: pointer;
-      transition: 0.2s;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
     }
-    button.primary:hover { background: var(--accent-dark); }
-    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-calc:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .status {
       margin-top: 12px;
       padding: 12px;
-      border-radius: 10px;
-      background: var(--card-2);
-      color: var(--gold);
+      border-radius: 12px;
+      background: var(--card-inner);
+      color: var(--gold-light);
       font-size: 0.92rem;
       display: none;
+      text-align: center;
     }
 
-    .grid-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-      gap: 12px;
-      margin-top: 12px;
+    .total-box {
+      background: linear-gradient(135deg, #1b2232, #151a26);
+      border: 1.5px solid var(--gold);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 16px;
+      margin-bottom: 14px;
     }
-    .cat-card {
-      background: var(--card-2);
+    .total-box h3 {
+      margin: 0 0 8px;
+      color: var(--gold-light);
+      font-size: 1.05rem;
+    }
+    .total-row { font-size: 0.96rem; margin-bottom: 4px; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .res-card {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px;
     }
-    .cat-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    .res-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--cyan);
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
       margin-bottom: 8px;
     }
-    .cat-title { font-weight: 800; font-size: 1rem; color: var(--accent); }
-    .cat-total { font-weight: 700; color: var(--gold); font-size: 0.92rem; }
-    .item-line {
+    .res-subtotal {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-bottom: 8px;
+    }
+    .res-line {
       display: flex;
       justify-content: space-between;
       font-size: 0.88rem;
-      padding: 3px 0;
-      color: var(--text);
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
     }
-    .diff-plus { color: #38e5a7; font-weight: 700; }
-    .diff-minus { color: #ff5c77; font-weight: 700; }
-    .summary-banner {
-      background: linear-gradient(135deg, #132a24, #162229);
-      border: 1px solid var(--accent);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .summary-banner h3 { margin: 0 0 8px; color: var(--accent); }
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 8px;
-      justify-content: center;
-    }
-    .legend span {
-      background: var(--card-2);
-      padding: 4px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
+    .plus { color: var(--green); font-weight: 700; }
+    .minus { color: var(--red); font-weight: 700; }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
-      <h1>⚡ حاسبة التسريعات والموارد الذكية</h1>
-      <p>تمييز تلقائي لـ 6 أنواع تسريعات + مقارنة الزيادة والنقصان بين صورتين أو أكثر</p>
-      <div class="legend">
-        <span>⏩ حرة (أسهم فقط)</span>
-        <span>🌙 علاج (هلال أحمر)</span>
-        <span>🔍 علوم (كتاب وعدسة)</span>
-        <span>🪖 تجنيد (رأس فارس)</span>
-        <span>🔨 مباني (فأس/مطرقة)</span>
-        <span>🪤 أفخاخ (مصيدة وحوش)</span>
-      </div>
-    </header>
-
-    <div class="box">
-      <div class="row">
-        <div class="col">
-          <label>🔑 مفتاح Google AI Studio (API Key)</label>
-          <input type="password" id="apiKey" dir="ltr" placeholder="AIzaSy..." />
-        </div>
-        <div class="col" style="max-width: 260px;">
-          <label>🤖 النموذج المستخدم</label>
-          <select id="modelName" dir="ltr">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (الأدق)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (الأسرع)</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-          </select>
-        </div>
-      </div>
+    <div class="header">
+      <h1>⚡ حاسبة التسريعات</h1>
     </div>
 
-    <div class="row">
-      <div class="col box">
-        <label>📸 صور المخزن (الحالة الأولى / الحالية)</label>
-        <div class="upload-zone" onclick="document.getElementById('files1').click()">
-          اضغط لرفع صورة أو أكثر من حقيبة التسريعات
+    <div class="card">
+      <label>🔑 مفتاح API</label>
+      <input type="password" id="apiKey" dir="ltr" placeholder="AIzaSy..." />
+    </div>
+
+    <!-- اختيار وضع الحساب -->
+    <div class="mode-tabs">
+      <button type="button" class="mode-btn active" id="tabSingle" onclick="setMode('single')">📸 حساب صورة واحدة</button>
+      <button type="button" class="mode-btn" id="tabCompare" onclick="setMode('compare')">🆚 مقارنة صورتين (قبل / بعد)</button>
+    </div>
+
+    <div class="upload-wrapper" id="uploadWrapper">
+      <div class="card">
+        <label id="label1">📸 ارفع صورة المخزن</label>
+        <div class="drop-area" onclick="document.getElementById('files1').click()">
+          <span>اضغط هنا لاختيار الصورة</span>
           <input type="file" id="files1" accept="image/*" multiple hidden onchange="previewFiles('files1', 'thumbs1')" />
         </div>
         <div class="thumbs" id="thumbs1"></div>
       </div>
 
-      <div class="col box">
-        <label>🆚 صور المخزن للمقارنة (الحالة الثانية / بعد - اختياري)</label>
-        <div class="upload-zone" onclick="document.getElementById('files2').click()">
-          ارفع صور الحالة الثانية لحساب الزيادة أو النقصان تلقائياً
+      <div class="card" id="box2" style="display: none;">
+        <label>🆚 ارفع صورة المقارنة (الحالة الثانية)</label>
+        <div class="drop-area" onclick="document.getElementById('files2').click()">
+          <span>اضغط لاختيار صورة الحالة الثانية</span>
           <input type="file" id="files2" accept="image/*" multiple hidden onchange="previewFiles('files2', 'thumbs2')" />
         </div>
         <div class="thumbs" id="thumbs2"></div>
       </div>
     </div>
 
-    <button class="primary" id="analyzeBtn" onclick="runAnalysis()">🔍 فحص وحساب جميع التسريعات الآن</button>
+    <button class="btn-calc" id="analyzeBtn" onclick="runAnalysis()">احسب الآن</button>
     <div class="status" id="statusBox"></div>
-
-    <div id="resultsArea" style="margin-top: 18px;"></div>
+    <div id="resultsArea"></div>
   </div>
 
   <script>
+    const FIXED_MODEL = "gemini-3.5-flash-lite";
+    let currentMode = "single";
+
     const CATEGORIES = {
       free: { name: "تسريعات حرة (الأسهم)", icon: "⏩" },
       healing: { name: "تسريعات العلاج (الهلال الأحمر)", icon: "🌙" },
       research: { name: "تسريعات العلوم (العدسة المكبرة)", icon: "🔍" },
       training: { name: "تسريعات التجنيد (رأس الفارس)", icon: "🪖" },
-      building: { name: "تسريعات المباني (الفأس/المطرقة)", icon: "🔨" },
+      building: { name: "تسريعات المباني (الفأس الحديدية)", icon: "🔨" },
       traps: { name: "تسريعات الأفخاخ (فخ المصيدة)", icon: "🪤" }
     };
 
     const UNIT_MINUTES = {
-      "1m": 1,
-      "3m": 3,
-      "5m": 5,
-      "15m": 15,
-      "30m": 30,
-      "1h": 60,
-      "2h": 120,
-      "3h": 180,
-      "4h": 240,
-      "8h": 480,
-      "12h": 720,
-      "24h": 1440,
-      "3d": 4320,
-      "7d": 10080
+      "1m": 1, "3m": 3, "5m": 5, "15m": 15, "30m": 30,
+      "1h": 60, "2h": 120, "3h": 180, "4h": 240,
+      "8h": 480, "12h": 720, "24h": 1440,
+      "3d": 4320, "7d": 10080
     };
 
-    // تحميل المفتاح المحفوظ تلقائياً
     window.addEventListener("DOMContentLoaded", () => {
       const savedKey = localStorage.getItem("gemini_speedup_key");
       if (savedKey) document.getElementById("apiKey").value = savedKey;
     });
+
+    function setMode(mode) {
+      currentMode = mode;
+      const tabSingle = document.getElementById("tabSingle");
+      const tabCompare = document.getElementById("tabCompare");
+      const box2 = document.getElementById("box2");
+      const wrapper = document.getElementById("uploadWrapper");
+      const label1 = document.getElementById("label1");
+
+      if (mode === "single") {
+        tabSingle.classList.add("active");
+        tabCompare.classList.remove("active");
+        box2.style.display = "none";
+        wrapper.classList.remove("compare-active");
+        label1.textContent = "📸 ارفع صورة المخزن";
+      } else {
+        tabCompare.classList.add("active");
+        tabSingle.classList.remove("active");
+        box2.style.display = "block";
+        wrapper.classList.add("compare-active");
+        label1.textContent = "📸 الحالة الأولى (قبل)";
+      }
+      document.getElementById("resultsArea").innerHTML = "";
+    }
 
     function previewFiles(inputId, thumbsId) {
       const input = document.getElementById(inputId);
@@ -294,7 +348,7 @@
       return `${sign}${parts.join(" و ")} (${sign}${(abs / 60).toFixed(1)} س)`;
     }
 
-    async function extractSpeedupsFromFiles(files, apiKey, model) {
+    async function extractSpeedupsFromFiles(files, apiKey) {
       const imageParts = [];
       for (const file of files) {
         const b64 = await fileToBase64(file);
@@ -302,28 +356,26 @@
       }
 
       const prompt = `
-أنت خبير دقيق في قراءة مخزن التسريعات من لقطات شاشة اللعبة.
-قم بفحص جميع مربعات التسريعات في الصور المرفقة وتجاهل أي موارد أخرى (مثل التمر أو الصوف أو الموارد الزرقاء).
-في أعلى كل مربع تسريع يوجد الوقت (مثل: 1m, 3m, 5m, 1h, 2h, 4h, 12h, 24h, 3d) وفي أسفل يمين المربع يوجد العدد (الكمية).
-صنّف كل تسريع بدقة شديدة حسب الأيقونة الصغيرة الموجودة في الزاوية اليسرى السفلية للأسهم:
-1. "free": أسهم مزدوجة نظيفة بدون أي رمز أو أداة في الزاوية اليسرى السفلية (تسريعات حرة).
-2. "healing": أسهم مع صندوق أبيض عليه هلال أحمر في الزاوية اليسرى السفلية (تسريعات العلاج).
-3. "research": أسهم مع كتاب مفتوح وعدسة مكبرة في الزاوية اليسرى السفلية (تسريعات العلوم).
-4. "training": أسهم مع خوذة/رأس فارس معدنية في الزاوية اليسرى السفلية (تسريعات التجنيد).
-5. "building": أسهم مع مطرقة/فأس بناء حديدية في الزاوية اليسرى السفلية (تسريعات المباني).
-6. "traps": أسهم مع فخ مصيدة وحوش معدني مسنن في الزاوية اليسرى السفلية (تسريعات الأفخاخ).
+أنت محلل دقيق لمخزن التسريعات في لقطات الشاشة المرفقة.
+افحص كل مربعات التسريعات وتجاهل أي موارد أخرى (مثل التمر أو الصوف أو الموارد الزرقاء).
+في أعلى المربع يوجد الوقت (1m, 3m, 5m, 1h, 2h, 4h, 12h, 24h, 3d) وفي أسفل اليمين يوجد العدد.
+صنّف كل مربع حسب الأيقونة الصغيرة في الزاوية اليسرى السفلية:
+- "free": أسهم نظيفة بدون أي أيقونة إضافية في الزاوية اليسرى السفلية.
+- "healing": صندوق إسعافات أبيض عليه هلال أحمر في الزاوية اليسرى السفلية.
+- "research": كتاب مفتوح وعدسة مكبرة في الزاوية اليسرى السفلية.
+- "training": خوذة/رأس فارس معدنية في الزاوية اليسرى السفلية.
+- "building": فأس/مطرقة بناء حديدية في الزاوية اليسرى السفلية.
+- "traps": فخ مصيدة وحوش معدني مسنن في الزاوية اليسرى السفلية.
 
-أرجع النتيجة بصيغة JSON فقط بدون أي نص إضافي أو علامات markdown، بالشكل التالي بالضبط:
+أرجع النتيجة بصيغة JSON فقط بدون أي نص إضافي:
 {
   "items": [
-    {"category": "free", "duration": "1h", "count": 7999},
-    {"category": "healing", "duration": "12h", "count": 175}
+    {"category": "free", "duration": "1h", "count": 7999}
   ]
 }
-تأكد من قراءة كل الأرقام بدقة 100% وعدم دمج أو نسيان أي مربع تسريع ظاهر في الصور.
 `;
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${FIXED_MODEL}:generateContent?key=${apiKey}`;
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -365,7 +417,6 @@
 
     async function runAnalysis() {
       const apiKey = document.getElementById("apiKey").value.trim();
-      const model = document.getElementById("modelName").value;
       const files1 = document.getElementById("files1").files;
       const files2 = document.getElementById("files2").files;
       const statusBox = document.getElementById("statusBox");
@@ -373,35 +424,39 @@
       const btn = document.getElementById("analyzeBtn");
 
       if (!apiKey) {
-        alert("يرجى إدخال مفتاح Google API أولاً.");
+        alert("يرجى إدخال مفتاح API أولاً.");
         return;
       }
       if (files1.length === 0) {
-        alert("يرجى رفع صورة واحدة على الأقل في الخانة الأولى.");
+        alert("يرجى رفع صورة أولاً.");
+        return;
+      }
+      if (currentMode === "compare" && files2.length === 0) {
+        alert("يرجى رفع صورة الحالة الثانية للمقارنة، أو اختر وضع (حساب صورة واحدة).");
         return;
       }
 
       localStorage.setItem("gemini_speedup_key", apiKey);
       btn.disabled = true;
       statusBox.style.display = "block";
-      statusBox.textContent = "⏳ جاري تحليل الصور وتمييز أيقونات التسريعات الستة وحساب الكميات...";
+      statusBox.textContent = "⏳ جاري قراءة الصورة وحساب التسريعات...";
       resultsArea.innerHTML = "";
 
       try {
-        const items1 = await extractSpeedupsFromFiles(files1, apiKey, model);
+        const items1 = await extractSpeedupsFromFiles(files1, apiKey);
         const agg1 = aggregateItems(items1);
 
         let agg2 = null;
-        if (files2.length > 0) {
-          statusBox.textContent = "⏳ جاري تحليل صور المقارنة وحساب الفروقات...";
-          const items2 = await extractSpeedupsFromFiles(files2, apiKey, model);
+        if (currentMode === "compare" && files2.length > 0) {
+          statusBox.textContent = "⏳ جاري حساب المقارنة مع الصورة الثانية...";
+          const items2 = await extractSpeedupsFromFiles(files2, apiKey);
           agg2 = aggregateItems(items2);
         }
 
         renderResults(agg1, agg2);
         statusBox.style.display = "none";
       } catch (err) {
-        statusBox.textContent = "❌ حدث خطأ: " + err.message;
+        statusBox.textContent = "❌ خطأ: " + err.message;
       } finally {
         btn.disabled = false;
       }
@@ -417,18 +472,20 @@
         if (agg2) grandMins2 += agg2[cat].totalMinutes;
       }
 
-      let html = `<div class="summary-banner">
-        <h3>📊 الملخص الإجمالي لجميع التسريعات</h3>
-        <div><strong>إجمالي الحالة الأولى:</strong> ${formatMinutes(grandMins1)}</div>`;
+      let html = `<div class="total-box">
+        <h3>📊 الإجمالي الكلي</h3>`;
 
-      if (agg2) {
+      if (!agg2) {
+        html += `<div class="total-row"><strong>مجموع جميع التسريعات:</strong> ${formatMinutes(grandMins1)}</div>`;
+      } else {
         const diffGrand = grandMins2 - grandMins1;
-        const cls = diffGrand >= 0 ? "diff-plus" : "diff-minus";
+        const cls = diffGrand >= 0 ? "plus" : "minus";
         const sign = diffGrand > 0 ? "+" : "";
-        html += `<div><strong>إجمالي الحالة الثانية:</strong> ${formatMinutes(grandMins2)}</div>
-        <div><strong>صافي التغيير (الفرق):</strong> <span class="${cls}">${sign}${formatMinutes(diffGrand)}</span></div>`;
+        html += `<div class="total-row"><strong>الحالة الأولى:</strong> ${formatMinutes(grandMins1)}</div>
+        <div class="total-row"><strong>الحالة الثانية:</strong> ${formatMinutes(grandMins2)}</div>
+        <div class="total-row"><strong>صافي الفرق:</strong> <span class="${cls}">${sign}${formatMinutes(diffGrand)}</span></div>`;
       }
-      html += `</div><div class="grid-cards">`;
+      html += `</div><div class="results-grid">`;
 
       for (const [catKey, meta] of Object.entries(CATEGORIES)) {
         const c1 = agg1[catKey];
@@ -440,29 +497,27 @@
 
         if (allDurs.size === 0) continue;
 
-        let totalText = formatMinutes(c1.totalMinutes);
+        let subText = formatMinutes(c1.totalMinutes);
         if (c2) {
           const dMins = c2.totalMinutes - c1.totalMinutes;
-          const cls = dMins >= 0 ? "diff-plus" : "diff-minus";
-          totalText = `${formatMinutes(c2.totalMinutes)} <br><span class="${cls}">(${dMins >= 0 ? "+" : ""}${formatMinutes(dMins)})</span>`;
+          const cls = dMins >= 0 ? "plus" : "minus";
+          subText = `${formatMinutes(c2.totalMinutes)}<br><span class="${cls}">(${dMins >= 0 ? "+" : ""}${formatMinutes(dMins)})</span>`;
         }
 
-        html += `<div class="cat-card">
-          <div class="cat-header">
-            <span class="cat-title">${meta.icon} ${meta.name}</span>
-          </div>
-          <div class="cat-total" style="margin-bottom:8px;">الإجمالي: ${totalText}</div>`;
+        html += `<div class="res-card">
+          <div class="res-title">${meta.icon} ${meta.name}</div>
+          <div class="res-subtotal">الإجمالي: ${subText}</div>`;
 
         for (const dur of allDurs) {
           const v1 = c1.durations[dur] || 0;
           if (!c2) {
-            html += `<div class="item-line"><span>المدة <b>${dur}</b></span><span>العدد: <b>${v1.toLocaleString()}</b></span></div>`;
+            html += `<div class="res-line"><span>المدة <b>${dur}</b></span><span><b>${v1.toLocaleString()}</b></span></div>`;
           } else {
             const v2 = c2.durations[dur] || 0;
             const diff = v2 - v1;
-            const cls = diff > 0 ? "diff-plus" : (diff < 0 ? "diff-minus" : "");
+            const cls = diff > 0 ? "plus" : (diff < 0 ? "minus" : "");
             const diffStr = diff === 0 ? "0" : (diff > 0 ? `+${diff.toLocaleString()}` : diff.toLocaleString());
-            html += `<div class="item-line">
+            html += `<div class="res-line">
               <span><b>${dur}</b>: ${v1.toLocaleString()} ⬅️ ${v2.toLocaleString()}</span>
               <span class="${cls}">${diffStr}</span>
             </div>`;
